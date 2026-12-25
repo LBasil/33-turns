@@ -5,9 +5,19 @@ import { isOwner } from '../lib/auth.js';
 const FILE = 'vinyles.json';
 const FIELDS = ['id', 'artist', 'title', 'year', 'country', 'label', 'catno', 'format', 'cover', 'url', 'note', 'state'];
 
+// Vercel peut préfixer ces variables selon le nom choisi en reliant le Blob.
+function storage() {
+  const find = (end) => process.env[`BLOB_${end}`]
+    || Object.entries(process.env).find(([k, v]) => v && k.endsWith(`_${end}`))?.[1];
+  const token = find('READ_WRITE_TOKEN');
+  if (token) return { token };
+  const storeId = find('STORE_ID');
+  return storeId ? { storeId } : null;
+}
+
 async function read() {
   // useCache: false, sinon on pourrait relire une ancienne version juste après un ajout.
-  const file = await get(FILE, { access: 'private', useCache: false });
+  const file = await get(FILE, { ...storage(), access: 'private', useCache: false });
   if (!file) return { data: {}, etag: null };
   return { data: await new Response(file.stream).json(), etag: file.blob.etag.replace(/^W\//, '') };
 }
@@ -19,6 +29,7 @@ async function update(change) {
     change(data);
     try {
       return await put(FILE, JSON.stringify(data), {
+        ...storage(),
         access: 'private',
         contentType: 'application/json',
         ...(etag && { allowOverwrite: true, ifMatch: etag }),
@@ -41,7 +52,7 @@ function sanitize(raw) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const owner = isOwner(req);
-  if (!process.env.BLOB_STORE_ID && !process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!storage()) {
     return res.status(501).json({ error: 'Il manque le stockage : relie un Blob privé au projet dans Vercel, puis redéploie.' });
   }
 
