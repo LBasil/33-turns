@@ -1,4 +1,4 @@
-import { allowed } from '../lib/auth.js';
+import { isOwner } from '../lib/auth.js';
 
 // Discogs numérote les homonymes "Nirvana (2)" et marque les variantes "Nirvana*".
 const clean = (s) => s.replace(/ \(\d+\)(?=,|$| [&/])/g, '').replace(/\*/g, '').trim();
@@ -22,7 +22,7 @@ function toItem(r) {
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Méthode non autorisée' });
-  if (!allowed(req)) return res.status(401).json({ error: 'Code incorrect' });
+  if (!isOwner(req)) return res.status(401).json({ error: 'Code incorrect' });
   const token = process.env.DISCOGS_TOKEN;
   if (!token) return res.status(501).json({ error: 'Il manque DISCOGS_TOKEN dans les réglages Vercel.' });
 

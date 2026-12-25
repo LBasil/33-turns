@@ -1,27 +1,28 @@
 # 33 Turns
 
-Collection de vinyles et wishlist, avec recherche dans la base Discogs. HTML, CSS et JavaScript sans dépendance, plus deux fonctions Vercel.
+Collection de vinyles et wishlist, avec recherche dans la base Discogs. Tout le monde peut consulter, seule la personne qui a le code peut modifier.
 
 ## Mise en ligne
 
-1. **Token Discogs** : crée un compte gratuit, puis « Generate new token » sur https://www.discogs.com/settings/developers.
-2. **GitHub** : mets ce dossier dans un dépôt.
-3. **Vercel** : « Add New > Project », choisis le dépôt, preset « Other ». Dans les variables d'environnement, ajoute :
+1. **Token Discogs** : « Generate new token » sur https://www.discogs.com/settings/developers.
+2. **Vercel** : « Add New > Project », choisis ce dépôt, preset « Other ». Ajoute les variables :
    - `DISCOGS_TOKEN` : le token de l'étape 1
-   - `APP_CODE` : une longue phrase secrète, demandée à la première visite
-4. **Synchro téléphone / ordinateur** (conseillé) : dans le projet Vercel, onglet Storage, ajoute une base Upstash Redis et relie-la au projet. Redéploie.
+   - `APP_CODE` : une longue phrase secrète
+3. **Stockage** : dans le projet Vercel, onglet Storage, crée un Blob en accès **privé** et relie-le au projet. Redéploie.
 
-Sans l'étape 4, la collection reste dans le navigateur utilisé. À la première synchro, ce qui s'y trouve est envoyé en ligne.
+La page `/#wishlist` ouvre directement la wishlist : c'est le lien à partager.
+
+## Où sont les données ?
+
+Dans un seul fichier, `vinyles.json`, sur Vercel Blob. Le fichier est privé, mais le site en montre le contenu à ses visiteurs, sauf les notes des disques de la collection.
 
 ## En local
 
-Copie `.env.example` en `.env.local`, remplis-le, puis lance `npx vercel dev`.
+`npm install`, `npx vercel link`, `npx vercel env pull .env.local`, puis `npx vercel dev`. Attention : si le même Blob est relié au développement, tu modifies les vraies données.
 
 ## Fichiers
 
 - `public/` : la page
 - `api/search.js` : recherche Discogs (le token reste côté serveur)
-- `api/vinyls.js` : lecture et écriture de la collection
-- `lib/auth.js` : vérification du code d'accès
-
-Pour changer le nom du site, remplace « 33 Turns » dans `public/index.html`.
+- `api/vinyls.js` : lecture et écriture de `vinyles.json`
+- `lib/auth.js` : vérification du code

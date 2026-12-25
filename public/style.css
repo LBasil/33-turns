@@ -67,6 +67,7 @@ dialog::backdrop { background: #260d18b0; }
 dialog .sleeve { width: 170px; margin-bottom: 18px; }
 dialog label { display: grid; gap: 4px; margin-bottom: 12px; font-weight: 600; }
 dialog label > * { width: 100%; font-weight: 400; }
+dialog.readonly :is(label, .btn, #d-manual) { display: none; }
 .close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; background: none; font-size: 28px; line-height: 1; }
 #toast { position: fixed; z-index: 9; left: 50%; bottom: 18px; translate: -50% 0; display: flex; gap: 16px; align-items: center; width: max-content; max-width: calc(100% - 24px); min-height: 48px; padding: 4px 20px; border-radius: 12px; background: #1b0a12; color: #fff; box-shadow: 0 0 0 1px #fff4; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

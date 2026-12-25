@@ -15,7 +15,7 @@
 <header>
   <div class="wrap">
     <h1>33 Turns</h1>
-    <p id="count">Tes vinyles, et ceux dont tu rêves.</p>
+    <p id="count">Une collection de vinyles.</p>
     <button id="random" class="btn" hidden>Que mettre sur la platine ?</button>
   </div>
   <div class="disc" aria-hidden="true"></div>
@@ -24,7 +24,7 @@
 <nav aria-label="Rubriques">
   <button data-tab="own" aria-current="page">Collection</button>
   <button data-tab="wish">Wishlist</button>
-  <button data-tab="search">Chercher</button>
+  <button data-tab="search" hidden>Chercher</button>
 </nav>
 
 <main class="wrap">
@@ -60,12 +60,12 @@
 
 <footer>
   <div class="wrap">
-    <p id="where"></p>
     <p class="row">
-      <button id="copy" class="link">Copier la wishlist</button>
+      <button id="copy" class="link">Copier le lien de la wishlist</button>
       <button id="export" class="link">Télécharger une sauvegarde</button>
-      <button id="import" class="link">Restaurer</button>
+      <button id="import" class="link" hidden>Restaurer</button>
       <input id="file" type="file" accept="application/json,.json" hidden>
+      <button id="auth" class="link">Modifier la collection</button>
     </p>
     <small>Données fournies par <a href="https://www.discogs.com" target="_blank" rel="noopener">Discogs</a>. Ce site utilise l’API de Discogs mais n’est ni affilié à Discogs, ni sponsorisé ou approuvé par Discogs.</small>
   </div>
@@ -77,6 +77,7 @@
     <div class="sleeve" id="d-cover"></div>
     <h2 id="d-title"></h2>
     <p id="d-info"></p>
+    <p id="d-read"></p>
     <div id="d-manual">
       <label>Artiste<input id="d-artist" maxlength="200"></label>
       <label>Titre<input id="d-name" maxlength="200" required></label>
@@ -95,7 +96,8 @@
 
 <dialog id="login" aria-labelledby="l-title">
   <form id="login-form">
-    <h2 id="l-title">Code d’accès</h2>
+    <button type="button" class="close" id="l-close" aria-label="Fermer">×</button>
+    <h2 id="l-title">Modifier la collection</h2>
     <label>Code<input id="code" type="password" autocomplete="current-password" required></label>
     <p id="l-error" role="alert"></p>
     <button class="btn">Entrer</button>

@@ -1,16 +1,15 @@
 const $ = (id) => document.getElementById(id);
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
-  del(k) { try { localStorage.removeItem(k); } catch { /* stockage indisponible */ } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* stockage indisponible */ } },
 };
-const LOCAL = '33-turns';
 const names = { own: 'collection', wish: 'wishlist' };
 
 let items = new Map();
-let online = false;
+let owner = false; // vrai si le code enregistré est le bon
+let problem = '';
 let ready = false;
-let tab = 'own';
+let tab = location.hash === '#wishlist' ? 'wish' : 'own';
 let editing = null;
 let query = null;
 let found = [];
@@ -32,10 +31,6 @@ async function api(path, options = {}) {
   return data;
 }
 
-function readLocal() {
-  try { return JSON.parse(store.get(LOCAL)) || []; } catch { return []; }
-}
-
 const upload = async (list) => {
   for (let i = 0; i < list.length; i += 100) {
     await api('/api/vinyls', { method: 'PUT', body: JSON.stringify(list.slice(i, i + 100)) });
@@ -44,12 +39,10 @@ const upload = async (list) => {
 
 // Enregistre d'abord, affiche ensuite : l'écran ne montre que ce qui est sauvé.
 async function commit(change, next) {
-  if (!ready) { toast('La collection n’est pas encore chargée. Recharge la page.'); return false; }
   try {
-    if (online) await change();
+    await change();
     const copy = new Map(items);
     next(copy);
-    if (!online && !store.set(LOCAL, JSON.stringify([...copy.values()]))) throw new Error('Ce navigateur refuse d’enregistrer.');
     items = copy;
     render();
     return true;
@@ -68,29 +61,15 @@ const remove = (id) => commit(
 async function boot() {
   try {
     const data = await api('/api/vinyls');
-    online = true;
     items = new Map(data.items.map((i) => [i.id, i]));
-    // Première synchro : on envoie ce qui n'était que dans ce navigateur.
-    const extra = readLocal().filter((i) => !items.has(i.id));
-    if (extra.length) {
-      await upload(extra);
-      extra.forEach((i) => items.set(i.id, i));
-    }
-    store.del(LOCAL);
+    owner = data.owner;
     ready = true;
+    problem = '';
   } catch (e) {
-    if (e.status === 401) { $('login').showModal(); return false; }
-    if (e.status === 501) {
-      online = false;
-      items = new Map(readLocal().map((i) => [i.id, i]));
-      ready = true;
-    } else toast(`${e.message} Recharge la page pour retrouver tes vinyles.`);
+    problem = e.message;
   }
-  $('where').textContent = !ready ? 'Collection non chargée.' : online
-    ? 'Collection synchronisée entre tes appareils.'
-    : 'Collection enregistrée dans ce navigateur seulement. Pense à télécharger une sauvegarde.';
+  if (!owner && tab === 'search') tab = 'own';
   render();
-  return true;
 }
 
 /* ---------- Affichage ---------- */
@@ -136,7 +115,7 @@ function card(item, inSearch) {
     if (mine?.list !== 'own') row.append(action('Je l’ai', 'own'));
     if (!mine) row.append(action('Je le veux', 'wish', true));
     node.append(row);
-  } else if (item.list === 'wish') {
+  } else if (owner && item.list === 'wish') {
     node.append(el('div', { className: 'row' }, action('Je l’ai eu !', 'own')));
   }
   return node;
@@ -150,7 +129,10 @@ function render() {
   const wish = all.length - own;
   $('count').textContent = all.length
     ? `${own} ${own > 1 ? 'vinyles' : 'vinyle'} dans la collection, ${wish} dans la wishlist.`
-    : 'Tes vinyles, et ceux dont tu rêves.';
+    : 'Une collection de vinyles.';
+  $('auth').textContent = owner ? 'Se déconnecter' : 'Modifier la collection';
+  $('import').hidden = !owner;
+  document.querySelector('nav [data-tab=search]').hidden = !owner;
   $('random').hidden = !own;
   document.querySelectorAll('[data-tab]').forEach((b) => {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -169,8 +151,11 @@ function render() {
       : (a[sort] || '').localeCompare(b[sort] || '', 'fr') || (Number(a.year) || 0) - (Number(b.year) || 0));
   $('shelf-grid').replaceChildren(...list.map((i) => card(i)));
   $('empty').hidden = list.length > 0;
-  const [title, text] = !ready ? ['Chargement…', 'On sort les bacs.']
+  document.querySelector('[data-go]').hidden = !owner;
+  const [title, text] = problem ? ['Impossible de charger les vinyles', problem]
+    : !ready ? ['Chargement…', 'On sort les bacs.']
     : inTab.length ? ['Rien ne correspond', 'Essaie un autre mot dans le filtre.']
+    : !owner ? ['Rien ici pour le moment', 'Les vinyles apparaîtront ici dès qu’ils seront ajoutés.']
     : tab === 'own' ? ['Le bac est vide', 'Cherche ton premier vinyle et touche « Je l’ai ».']
     : ['Pas encore d’envies', 'Cherche un album et touche « Je le veux ».'];
   $('empty').querySelector('h2').textContent = title;
@@ -190,6 +175,7 @@ function toast(text, undo) {
 
 function go(name) {
   tab = name;
+  history.replaceState(null, '', name === 'wish' ? '#wishlist' : location.pathname);
   render();
   if (name === 'search') $('q').focus();
 }
@@ -227,6 +213,8 @@ function openDetail(item, isNew) {
   $('d-cover').hidden = manual && isNew;
   $('d-title').textContent = manual && isNew ? 'Ajouter à la main' : item.title;
   $('d-info').textContent = [item.artist, info(item)].filter(Boolean).join(' · ');
+  $('detail').classList.toggle('readonly', !owner);
+  $('d-read').textContent = owner ? '' : [item.state && `État : ${item.state}`, item.note].filter(Boolean).join(' – ');
   $('d-manual').hidden = !manual;
   $('d-artist').value = item.artist;
   $('d-name').value = item.title;
@@ -248,6 +236,7 @@ $('detail').querySelector('form').onsubmit = async (e) => {
   const action = e.submitter?.value;
   if (action === 'cancel') return;
   e.preventDefault();
+  if (!owner) return;
   const old = editing;
   if (action === 'delete') {
     if (await remove(old.id)) { $('detail').close(); toast(`« ${old.title} » supprimé.`, () => save([old])); }
@@ -288,10 +277,8 @@ $('random').onclick = () => {
   openDetail(own[Math.floor(Math.random() * own.length)], false);
 };
 $('copy').onclick = async () => {
-  const text = [...items.values()].filter((i) => i.list === 'wish')
-    .map((i) => `- ${[i.artist, i.title].filter(Boolean).join(' – ')}${i.year ? ` (${i.year})` : ''}${i.url ? ` ${i.url}` : ''}`).join('\n');
-  if (!text) return toast('La wishlist est vide.');
-  try { await navigator.clipboard.writeText(text); toast('Wishlist copiée.'); } catch { toast('Copie refusée par le navigateur.'); }
+  const link = `${location.origin}/#wishlist`;
+  try { await navigator.clipboard.writeText(link); toast('Lien copié.'); } catch { toast(link); }
 };
 $('export').onclick = () => {
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify([...items.values()], null, 2)], { type: 'application/json' })), download: '33-turns-sauvegarde.json' });
@@ -310,14 +297,20 @@ $('file').onchange = async () => {
   } catch { return toast('Ce fichier n’est pas une sauvegarde de 33 Turns.'); }
   if (list.length && await save(list)) toast(`${list.length} vinyles restaurés.`);
 };
-$('login').oncancel = (e) => e.preventDefault();
+$('auth').onclick = () => {
+  if (!owner) return $('login').showModal();
+  store.set('33-turns-code', '');
+  boot();
+};
+$('l-close').onclick = () => $('login').close();
 $('login-form').onsubmit = async (e) => {
   e.preventDefault();
   store.set('33-turns-code', $('code').value);
-  $('login').close();
-  $('l-error').textContent = '';
-  if (!await boot()) $('l-error').textContent = 'Code incorrect.';
+  await boot();
+  $('l-error').textContent = owner ? '' : problem || 'Code incorrect.';
+  if (owner) { $('code').value = ''; $('login').close(); }
 };
+window.onhashchange = () => { if (location.hash === '#wishlist') { tab = 'wish'; render(); } };
 
 render();
 boot();
