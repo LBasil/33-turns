@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>33 Turns, ma collection de vinyles</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4b8c4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23260d18'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23dc3a16'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Shrikhand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>33 Turns</h1>
+    <p id="count">Tes vinyles, et ceux dont tu rêves.</p>
+    <button id="random" class="btn" hidden>Que mettre sur la platine ?</button>
+  </div>
+  <div class="disc" aria-hidden="true"></div>
+</header>
+
+<nav aria-label="Rubriques">
+  <button data-tab="own" aria-current="page">Collection</button>
+  <button data-tab="wish">Wishlist</button>
+  <button data-tab="search">Chercher</button>
+</nav>
+
+<main class="wrap">
+  <section id="shelf">
+    <div class="tools">
+      <input id="filter" type="search" placeholder="Filtrer par artiste, titre, label…" aria-label="Filtrer">
+      <select id="sort" aria-label="Trier">
+        <option value="added">Ajouts récents</option>
+        <option value="artist">Artiste</option>
+        <option value="title">Titre</option>
+        <option value="year">Année</option>
+      </select>
+    </div>
+    <div id="shelf-grid" class="grid"></div>
+    <div id="empty" class="empty" hidden><h2></h2><p></p><button class="btn" data-go="search">Chercher un vinyle</button></div>
+  </section>
+
+  <section id="search" hidden>
+    <form id="search-form" class="tools">
+      <input id="q" type="search" placeholder="Artiste, album ou code-barres" aria-label="Rechercher un vinyle" required>
+      <select id="type" aria-label="Type de résultats">
+        <option value="master">Albums</option>
+        <option value="release">Tous les pressages</option>
+      </select>
+      <button class="btn">Chercher</button>
+    </form>
+    <p id="status" role="status">Astuce : tape les chiffres du code-barres pour trouver le pressage exact.</p>
+    <div id="results" class="grid"></div>
+    <button id="more" class="btn" hidden>Voir plus</button>
+    <p>Introuvable ? <button id="manual" class="link">Ajouter un vinyle à la main</button></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p id="where"></p>
+    <p class="row">
+      <button id="copy" class="link">Copier la wishlist</button>
+      <button id="export" class="link">Télécharger une sauvegarde</button>
+      <button id="import" class="link">Restaurer</button>
+      <input id="file" type="file" accept="application/json,.json" hidden>
+    </p>
+    <small>Données fournies par <a href="https://www.discogs.com" target="_blank" rel="noopener">Discogs</a>. Ce site utilise l’API de Discogs mais n’est ni affilié à Discogs, ni sponsorisé ou approuvé par Discogs.</small>
+  </div>
+</footer>
+
+<dialog id="detail" aria-labelledby="d-title">
+  <form method="dialog">
+    <button class="close" value="cancel" aria-label="Fermer" formnovalidate>×</button>
+    <div class="sleeve" id="d-cover"></div>
+    <h2 id="d-title"></h2>
+    <p id="d-info"></p>
+    <div id="d-manual">
+      <label>Artiste<input id="d-artist" maxlength="200"></label>
+      <label>Titre<input id="d-name" maxlength="200" required></label>
+      <label>Année<input id="d-year" inputmode="numeric" maxlength="4"></label>
+    </div>
+    <label>Dans<select id="d-list"><option value="own">Ma collection</option><option value="wish">Ma wishlist</option></select></label>
+    <label>État<select id="d-state"><option value="">Non précisé</option><option>Neuf</option><option>Très bon</option><option>Bon</option><option>Usé</option></select></label>
+    <label>Note<textarea id="d-note" rows="3" maxlength="2000" placeholder="Où tu l’as trouvé, une face préférée…"></textarea></label>
+    <div class="row">
+      <button class="btn" id="d-save" value="save">Enregistrer</button>
+      <button class="btn quiet" id="d-del" value="delete" formnovalidate>Supprimer</button>
+      <a id="d-link" target="_blank" rel="noopener">Voir sur Discogs</a>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="login" aria-labelledby="l-title">
+  <form id="login-form">
+    <h2 id="l-title">Code d’accès</h2>
+    <label>Code<input id="code" type="password" autocomplete="current-password" required></label>
+    <p id="l-error" role="alert"></p>
+    <button class="btn">Entrer</button>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button class="link" hidden>Annuler</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
