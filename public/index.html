@@ -43,15 +43,17 @@
   </section>
 
   <section id="search" hidden>
+    <button id="scan" class="btn">Scanner un code-barres</button>
     <form id="search-form" class="tools">
-      <input id="q" type="search" placeholder="Artiste, album ou code-barres" aria-label="Rechercher un vinyle" required>
+      <input id="q" type="search" placeholder="Artiste, album, numéro…" aria-label="Rechercher un vinyle" required>
       <select id="type" aria-label="Type de résultats">
         <option value="master">Albums</option>
         <option value="release">Tous les pressages</option>
+        <option value="catno">N° de catalogue</option>
       </select>
       <button class="btn">Chercher</button>
     </form>
-    <p id="status" role="status">Astuce : tape les chiffres du code-barres pour trouver le pressage exact.</p>
+    <p id="status" role="status">Pas de code-barres ? Choisis « N° de catalogue » et tape celui imprimé sur la tranche ou le macaron.</p>
     <div id="results" class="grid"></div>
     <button id="more" class="btn" hidden>Voir plus</button>
     <p>Introuvable ? <button id="manual" class="link">Ajouter un vinyle à la main</button></p>
@@ -92,6 +94,27 @@
       <a id="d-link" target="_blank" rel="noopener">Voir sur Discogs</a>
     </div>
   </form>
+</dialog>
+
+<dialog id="pick" aria-labelledby="p-title">
+  <button type="button" class="close" data-close aria-label="Fermer">×</button>
+  <p>On écoute…</p>
+  <div class="sleeve" id="p-cover"></div>
+  <h2 id="p-title"></h2>
+  <p id="p-info"></p>
+  <div class="row">
+    <button type="button" class="btn" data-close>Va pour celui-là</button>
+    <button type="button" class="btn quiet" id="p-again">Un autre</button>
+  </div>
+</dialog>
+
+<dialog id="scanner" aria-labelledby="s-title">
+  <button type="button" class="close" data-close aria-label="Fermer">×</button>
+  <h2 id="s-title">Scanner</h2>
+  <div class="view"><video id="video" playsinline muted></video></div>
+  <p id="s-status" role="status"></p>
+  <button type="button" class="btn quiet" id="s-photo">Prendre une photo à la place</button>
+  <input id="s-file" type="file" accept="image/*" capture="environment" hidden>
 </dialog>
 
 <dialog id="login" aria-labelledby="l-title">

@@ -177,7 +177,6 @@ function go(name) {
   tab = name;
   history.replaceState(null, '', name === 'wish' ? '#wishlist' : location.pathname);
   render();
-  if (name === 'search') $('q').focus();
 }
 
 /* ---------- Recherche ---------- */
@@ -194,7 +193,8 @@ async function search(page) {
     found.push(...data.items.filter((i) => !seen.has(i.id)));
     $('status').textContent = data.total
       ? `${data.total.toLocaleString('fr')} ${data.total > 1 ? 'résultats' : 'résultat'}`
-      : 'Aucun résultat. Essaie « Tous les pressages » ou un autre mot.';
+      : /^\d{8,14}$/.test(mine.q) ? `Code ${mine.q} introuvable sur Discogs. Cherche plutôt par titre ou n° de catalogue.`
+        : 'Aucun résultat. Essaie « Tous les pressages » ou un autre mot.';
     $('more').hidden = !data.more;
     render();
   } catch (e) {
@@ -254,6 +254,125 @@ $('detail').querySelector('form').onsubmit = async (e) => {
   $('d-save').disabled = false;
 };
 
+/* ---------- Tirage au sort ---------- */
+
+let deck = []; // chaque vinyle sort une fois avant qu'un disque revienne
+
+function pick() {
+  const own = [...items.values()].filter((i) => i.list === 'own');
+  const last = deck.last;
+  deck = Object.assign(deck.filter((id) => items.get(id)?.list === 'own'), { last });
+  if (!deck.length) {
+    deck = Object.assign(own.map((i) => i.id).filter((id) => id !== last || own.length === 1), { last });
+  }
+  const [id] = deck.splice(Math.floor(Math.random() * deck.length), 1);
+  deck.last = id;
+  const item = items.get(id);
+  $('p-cover').replaceChildren(cover(item));
+  $('p-title').textContent = item.title;
+  $('p-info').textContent = [item.artist, item.year].filter(Boolean).join(', ');
+  $('p-again').hidden = own.length < 2;
+  $('pick').classList.remove('swap');
+  void $('pick').offsetWidth; // relance l'animation
+  $('pick').classList.add('swap');
+}
+
+/* ---------- Scanner ---------- */
+
+let stream = null;
+let scanId = 0;
+let reader = null;
+
+// Le lecteur (1 Mo) n'est chargé qu'au premier scan.
+function loadReader() {
+  reader ??= new Promise((resolve, reject) => {
+    const script = el('script', { src: 'vendor/zxing-reader.js' });
+    script.onload = () => {
+      window.ZXingWASM.prepareZXingModule({ overrides: { locateFile: (name) => `/vendor/${name}` } });
+      resolve(window.ZXingWASM);
+    };
+    script.onerror = () => { reader = null; script.remove(); reject(new Error('Le lecteur n’a pas pu se charger. Réessaie.')); };
+    document.head.append(script);
+  });
+  return reader;
+}
+
+async function decode(source, width, height) {
+  const zxing = await loadReader();
+  const scale = Math.min(1, 1600 / Math.max(width, height));
+  const canvas = el('canvas', { width: Math.round(width * scale), height: Math.round(height * scale) });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const [hit] = await zxing.readBarcodes(ctx.getImageData(0, 0, canvas.width, canvas.height), {
+    formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE'], tryHarder: true, maxNumberOfSymbols: 1,
+  });
+  return hit?.text.replace(/\D/g, '') || '';
+}
+
+async function startScan() {
+  const id = ++scanId;
+  $('s-status').textContent = 'Ouverture de l’appareil photo…';
+  $('scanner').showModal();
+  try {
+    if (!navigator.mediaDevices) throw new Error('no camera');
+    const cam = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+    });
+    if (id !== scanId) return cam.getTracks().forEach((t) => t.stop()); // fermé entre-temps
+    stream = cam;
+    $('video').srcObject = cam;
+    await $('video').play();
+  } catch {
+    if (id === scanId) $('s-status').textContent = 'Appareil photo indisponible. Autorise-le dans le navigateur, ou prends une photo.';
+    return;
+  }
+  $('s-status').textContent = 'Place le code-barres dans le cadre.';
+  try {
+    let previous = '';
+    while (id === scanId) {
+      const video = $('video');
+      const code = video.videoWidth ? await decode(video, video.videoWidth, video.videoHeight) : '';
+      if (id !== scanId) return;
+      if (code && code === previous) return scanned(code); // lu deux fois de suite : fiable
+      previous = code || previous;
+      await new Promise((r) => { setTimeout(r, 120); });
+    }
+  } catch (e) {
+    if (id === scanId) $('s-status').textContent = e.message;
+  }
+}
+
+function stopScan() {
+  scanId++;
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  $('video').srcObject = null;
+}
+
+async function scanPhoto() {
+  const file = $('s-file').files[0];
+  $('s-file').value = '';
+  if (!file) return;
+  $('s-status').textContent = 'Lecture de la photo…';
+  try {
+    const image = await createImageBitmap(file);
+    const code = await decode(image, image.width, image.height);
+    if (!$('scanner').open) return;
+    if (code) scanned(code);
+    else $('s-status').textContent = 'Pas de code-barres lisible. Rapproche-toi et évite les reflets.';
+  } catch {
+    $('s-status').textContent = 'Cette photo n’a pas pu être lue.';
+  }
+}
+
+function scanned(code) {
+  $('scanner').close();
+  navigator.vibrate?.(80);
+  $('q').value = code;
+  query = { q: code, type: 'release' };
+  search(1);
+}
+
 /* ---------- Événements ---------- */
 
 document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => go(b.dataset.tab); });
@@ -269,13 +388,16 @@ $('search-form').onsubmit = (e) => {
   query = { q, type: $('type').value };
   search(1);
 };
-$('type').onchange = () => { if ($('q').value.trim()) $('search-form').requestSubmit(); };
+$('type').onchange = () => { if ($('type').value !== 'catno' && $('q').value.trim()) $('search-form').requestSubmit(); };
 $('more').onclick = () => search(query.page + 1);
 $('manual').onclick = () => openDetail({ id: `manual-${Date.now()}`, artist: '', title: $('q').value.trim(), year: '' }, true);
-$('random').onclick = () => {
-  const own = [...items.values()].filter((i) => i.list === 'own');
-  openDetail(own[Math.floor(Math.random() * own.length)], false);
-};
+$('random').onclick = () => { pick(); $('pick').showModal(); };
+$('p-again').onclick = pick;
+document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
+$('scan').onclick = startScan;
+$('scanner').onclose = stopScan;
+$('s-photo').onclick = () => $('s-file').click();
+$('s-file').onchange = scanPhoto;
 $('copy').onclick = async () => {
   const link = `${location.origin}/#wishlist`;
   try { await navigator.clipboard.writeText(link); toast('Lien copié.'); } catch { toast(link); }

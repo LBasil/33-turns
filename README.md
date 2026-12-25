@@ -25,4 +25,5 @@ Dans un seul fichier, `vinyles.json`, sur Vercel Blob. Le fichier est privé, ma
 - `public/` : la page
 - `api/search.js` : recherche Discogs (le token reste côté serveur)
 - `api/vinyls.js` : lecture et écriture de `vinyles.json`
+- `public/vendor/` : lecteur de codes-barres [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (licence MIT)
 - `lib/auth.js` : vérification du code

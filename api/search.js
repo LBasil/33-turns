@@ -30,24 +30,34 @@ export default async function handler(req, res) {
   if (!q) return res.status(400).json({ error: 'Recherche vide' });
 
   const digits = q.replace(/[\s-]/g, '');
-  const isBarcode = /^\d{8,14}$/.test(digits);
+  const byCatno = req.query.type === 'catno';
+  const isBarcode = !byCatno && /^\d{8,14}$/.test(digits);
   const params = new URLSearchParams({
     format: 'Vinyl',
-    type: isBarcode || req.query.type === 'release' ? 'release' : 'master',
+    type: isBarcode || byCatno || req.query.type === 'release' ? 'release' : 'master',
     page: String(Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), 100)),
     per_page: '24',
   });
-  params.set(isBarcode ? 'barcode' : 'q', isBarcode ? digits : q);
+  params.set(isBarcode ? 'barcode' : byCatno ? 'catno' : 'q', isBarcode ? digits : q);
+
+  const ask = () => fetch(`https://api.discogs.com/database/search?${params}`, {
+    headers: { Authorization: `Discogs token=${token}`, 'User-Agent': '33Turns/1.0' },
+    signal: AbortSignal.timeout(4500),
+  });
 
   try {
-    const r = await fetch(`https://api.discogs.com/database/search?${params}`, {
-      headers: { Authorization: `Discogs token=${token}`, 'User-Agent': '33Turns/1.0' },
-      signal: AbortSignal.timeout(9000),
-    });
+    let r = await ask();
     if (r.status === 429) return res.status(429).json({ error: 'Trop de recherches d’un coup. Réessaie dans une minute.' });
     if (r.status === 401) return res.status(502).json({ error: 'Discogs refuse le token : vérifie DISCOGS_TOKEN.' });
     if (!r.ok) return res.status(502).json({ error: 'Discogs ne répond pas correctement. Réessaie plus tard.' });
-    const data = await r.json();
+    let data = await r.json();
+    // Un même code américain s'écrit avec ou sans zéro devant (EAN-13 ou UPC-A).
+    const twin = /^0\d{12}$/.test(digits) ? digits.slice(1) : /^\d{12}$/.test(digits) ? `0${digits}` : '';
+    if (isBarcode && twin && !data.pagination.items) {
+      params.set('barcode', twin);
+      r = await ask();
+      if (r.ok) data = await r.json();
+    }
     res.status(200).json({
       items: data.results.map(toItem),
       total: data.pagination.items,
