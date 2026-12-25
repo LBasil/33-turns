@@ -1,11 +1,11 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4b8c4, #260d18);
-  --panel: light-dark(#fff3f1, #3a1626);
-  --ink: light-dark(#260d18, #ffe3e4);
-  --accent: light-dark(#c23010, #ff7a52);
-  --on-accent: light-dark(#fff, #260d18);
-  --line: light-dark(#260d1840, #ffe3e440);
+  --bg: light-dark(#bbb791, #1f2117);
+  --panel: light-dark(#f5f3e4, #2f3223);
+  --ink: light-dark(#1f2117, #eeebd5);
+  --accent: light-dark(#454b2b, #bbb791);
+  --on-accent: light-dark(#fff, #1f2117);
+  --line: light-dark(#1f211759, #eeebd540);
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -28,15 +28,15 @@ h1 { font-size: clamp(52px, 11vw, 104px); }
 header p { max-width: min(15em, 41vw); font-size: 17px; margin: 10px 0 18px; }
 .disc { position: absolute; top: 50%; right: -150px; width: clamp(290px, 52vw, 560px); aspect-ratio: 1; margin-top: calc(clamp(290px, 52vw, 560px) / -2); border-radius: 50%;
   background:
-    radial-gradient(circle, #fff 0 1.6%, #dc3a16 1.8% 15%, #f7b52c 15.2% 17%, transparent 17.2%),
+    radial-gradient(circle, #fff 0 1.6%, #bbb791 1.8% 15%, #f5f3e4 15.2% 17%, transparent 17.2%),
     conic-gradient(#fff0 0 8%, #fff3 13%, #fff0 19% 57%, #fff3 63%, #fff0 70%),
-    repeating-radial-gradient(circle, #1b0a12 0 3px, #34172430 4px, #1b0a12 5px), #1b0a12;
+    repeating-radial-gradient(circle, #14150f 0 3px, #2b2d2130 4px, #14150f 5px), #14150f;
   animation: spin 9s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
 
-nav { position: sticky; top: 0; z-index: 5; display: flex; justify-content: center; background: #260d18; color: #ffe3e4; }
+nav { position: sticky; top: 0; z-index: 5; display: flex; justify-content: center; background: #1f2117; color: #eeebd5; }
 nav button { flex: 0 1 180px; min-height: 52px; padding: 0 6px; border: 0; border-bottom: 4px solid transparent; background: none; font-weight: 600; }
-nav button[aria-current] { border-color: #ff7a52; }
+nav button[aria-current] { border-color: #f5f3e4; }
 
 main { padding-block: 24px 48px; min-height: 50vh; }
 .tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
@@ -52,22 +52,22 @@ input, select, textarea { min-height: 46px; padding: 9px 14px; border: 2px solid
 .card .row { margin-top: auto; gap: 8px; }
 .card .btn { flex: 1 1 auto; padding: 6px 10px; font-size: 14px; }
 .sleeve { position: relative; aspect-ratio: 1; margin-right: 9%; }
-.sleeve::before { content: ""; position: absolute; inset: 4% -9% 4% auto; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #dc3a16 0 16%, transparent 16.5%), repeating-radial-gradient(circle, #1b0a12 0 2px, #39202c 3px); transition: translate .3s; }
+.sleeve::before { content: ""; position: absolute; inset: 4% -9% 4% auto; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #bbb791 0 16%, transparent 16.5%), repeating-radial-gradient(circle, #14150f 0 2px, #33352a 3px); transition: translate .3s; }
 .card button:hover .sleeve::before { translate: 6% 0; }
-.sleeve img, .sleeve span { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #dc3a16; box-shadow: 2px 3px 0 #260d1855; }
+.sleeve img, .sleeve span { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #666b43; box-shadow: 2px 3px 0 #1f211755; }
 .sleeve span { display: grid; place-content: center; padding: 10px; color: #fff; text-align: center; font: 20px/1.1 Shrikhand, Georgia, serif; overflow: hidden; overflow-wrap: anywhere; }
 .empty { padding: 32px 0; max-width: 34em; }
 #more { display: block; margin: 28px auto; }
 
-footer { padding-block: 24px; background: #260d18; color: #ffe3e4; }
+footer { padding-block: 24px; background: #1f2117; color: #eeebd5; }
 small { font-size: 13px; }
 
 dialog { width: min(460px, 100% - 24px); max-height: 92dvh; padding: 24px; border: 0; border-radius: 16px; background: var(--panel); color: var(--ink); overflow: auto; }
-dialog::backdrop { background: #260d18b0; }
+dialog::backdrop { background: #1f2117b0; }
 dialog .sleeve { width: 170px; margin-bottom: 18px; }
 dialog label { display: grid; gap: 4px; margin-bottom: 12px; font-weight: 600; }
 dialog label > * { width: 100%; font-weight: 400; }
 dialog.readonly :is(label, .btn, #d-manual) { display: none; }
 .close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; background: none; font-size: 28px; line-height: 1; }
-#toast { position: fixed; z-index: 9; left: 50%; bottom: 18px; translate: -50% 0; display: flex; gap: 16px; align-items: center; width: max-content; max-width: calc(100% - 24px); min-height: 48px; padding: 4px 20px; border-radius: 12px; background: #1b0a12; color: #fff; box-shadow: 0 0 0 1px #fff4; }
+#toast { position: fixed; z-index: 9; left: 50%; bottom: 18px; translate: -50% 0; display: flex; gap: 16px; align-items: center; width: max-content; max-width: calc(100% - 24px); min-height: 48px; padding: 4px 20px; border-radius: 12px; background: #14150f; color: #fff; box-shadow: 0 0 0 1px #fff4; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
